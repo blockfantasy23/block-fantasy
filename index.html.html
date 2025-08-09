@@ -1,0 +1,304 @@
+<!--
+  Block Fantasy - Single-file website (index.html)
+  - Versión lista para subir a GitHub Pages (sólo sube este archivo + carpeta /assets con imágenes)
+  - Instrucciones rápidas:
+    1. Crea un repositorio público en GitHub llamado "block-fantasy".
+    2. Sube este archivo como index.html en la raíz y crea una carpeta /assets con tus imágenes (nombres indicados abajo).
+    3. Activa GitHub Pages desde Settings → Pages → Source: main / root. Tu web quedará en https://TUUSER.github.io/block-fantasy/
+
+  Reemplaza las imágenes de ejemplo en /assets:
+    - assets/batman.jpg
+    - assets/ironman.jpg
+    - assets/naruto.jpg
+    - assets/hero-1.jpg
+    - assets/logo.png
+
+  Personaliza:
+    - Modifica la lista de productos en la variable `productos` dentro del script.
+    - Cambia moneda/idioma según prefieras.
+
+  Características incluidas:
+    - Diseño futurista y oscuro, tipografía "Orbitron".
+    - Catálogo dinámico (JS) con animaciones GSAP.
+    - Carrito persistente en localStorage, mini-drawer con resumen y formulario de pedido (simulado).
+    - Botones accesibles, responsive y preparado para subir a GitHub Pages.
+-->
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Block Fantasy — Tienda de Minifiguras</title>
+  <meta name="description" content="Block Fantasy - Minifiguras tipo LEGO. Catálogo, carrito, y checkout simulado.">
+
+  <!-- Font & GSAP -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" integrity="" crossorigin="anonymous"></script>
+
+  <style>
+    :root{
+      --bg:#05050a; --card:#0f1116; --accent:#00ffd5; --accent2:#7b61ff; --muted:#9aa3b2;
+      --glass: rgba(255,255,255,0.04);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0; font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: radial-gradient(1200px 600px at 10% 10%, rgba(123,97,255,0.08), transparent), radial-gradient(900px 400px at 90% 90%, rgba(0,255,213,0.03), transparent), var(--bg); color:#e8eef6;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    }
+
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 2rem; backdrop-filter: blur(6px);
+    }
+    .brand{display:flex; align-items:center; gap:.75rem}
+    .logo{width:56px;height:56px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex;align-items:center;justify-content:center;font-family:Orbitron, sans-serif;font-weight:700;color:#05050a}
+    .brand h1{margin:0;font-size:1.1rem;letter-spacing:1px}
+    nav a{color:var(--muted);text-decoration:none;margin-left:1rem}
+
+    .container{max-width:1150px;margin:0 auto;padding:1rem 1.2rem}
+
+    /* HERO */
+    .hero{display:grid;grid-template-columns:1fr 420px;gap:1.5rem;align-items:center;padding:2rem 0}
+    .hero .copy h2{font-family:Orbitron, sans-serif;font-size:2.4rem;margin:0 0 .5rem;color:linear-gradient(90deg,#fff,#fff)}
+    .badge{display:inline-block;padding:.25rem .6rem;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#05050a;border-radius:999px;font-weight:700;font-size:.8rem}
+    .hero .desc{color:var(--muted);margin-top:.6rem}
+    .hero .cta{margin-top:1rem}
+    .btn{display:inline-block;padding:.65rem 1rem;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#05050a;text-decoration:none;font-weight:600}
+
+    .hero .mock{background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent); border-radius:12px; padding:1rem; display:flex;align-items:center;justify-content:center}
+    .mock img{width:100%;height:auto;border-radius:8px;object-fit:cover}
+
+    /* Catalog */
+    h3.section-title{font-family:Orbitron, sans-serif;letter-spacing:2px;margin:2rem 0 1rem;color:var(--accent)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
+    .card{background:linear-gradient(180deg,var(--card), #0b0d11);border-radius:12px;padding:1rem;border: 1px solid rgba(255,255,255,0.03);box-shadow: 0 6px 20px rgba(2,6,23,0.6);transition:transform .28s}
+    .card:hover{transform:translateY(-6px)}
+    .card img{width:100%;height:180px;object-fit:cover;border-radius:8px}
+    .card .name{font-weight:600;margin:.6rem 0 .25rem}
+    .card .price{color:var(--accent);font-weight:700}
+    .card .meta{display:flex;justify-content:space-between;align-items:center;margin-top:.6rem}
+
+    /* Cart drawer */
+    .cart-btn{position:fixed;right:20px;bottom:20px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#05050a;border:none;padding:.7rem 1rem;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,0.6);cursor:pointer;z-index:60}
+    .drawer{position:fixed;right:20px;top:80px;width:360px;max-width:calc(100% - 40px);background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent);border-radius:12px;padding:1rem;border:1px solid rgba(255,255,255,0.04);box-shadow:0 20px 60px rgba(6,10,20,0.8);transform:translateY(-10px);opacity:0;pointer-events:none;z-index:60}
+    .drawer.open{opacity:1;pointer-events:auto;transform:none}
+    .drawer h4{margin:0 0 .5rem}
+    .cart-list{max-height:300px;overflow:auto;margin-bottom:.6rem}
+    .cart-item{display:flex;gap:.6rem;align-items:center;padding:.4rem 0;border-bottom:1px dashed rgba(255,255,255,0.02)}
+    .cart-item img{width:48px;height:48px;object-fit:cover;border-radius:6px}
+    .cart-item .meta{flex:1}
+    .small{font-size:.85rem;color:var(--muted)}
+
+    /* Checkout */
+    .checkout{display:grid;gap:.5rem}
+    .field{display:flex;flex-direction:column}
+    input,textarea{padding:.6rem;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .muted{color:var(--muted);font-size:.9rem}
+
+    footer{padding:2rem 0;margin-top:2rem;color:var(--muted);text-align:center}
+
+    /* Responsive */
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr; text-align:center}
+      .hero .mock{order:-1}
+    }
+
+  </style>
+</head>
+<body>
+  <header class="container">
+    <div class="brand">
+      <div class="logo">BF</div>
+      <div>
+        <h1>Block Fantasy</h1>
+        <div class="small muted">Minifiguras & coleccionables</div>
+      </div>
+    </div>
+    <nav>
+      <a href="#catalogo">Catálogo</a>
+      <a href="#destacados">Destacados</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="copy">
+        <span class="badge">NUEVO</span>
+        <h2>Construye tu historia con minifiguras</h2>
+        <p class="desc">Figuras únicas, accesorios y sets temáticos. Explora, añade al carrito y realiza tu pedido rápidamente.</p>
+        <div class="cta">
+          <a class="btn" href="#catalogo">Ver catálogo</a>
+        </div>
+      </div>
+      <div class="mock" aria-hidden="true">
+        <img src="assets/hero-1.jpg" alt="Hero mockup">
+      </div>
+    </section>
+
+    <h3 class="section-title">Catálogo</h3>
+    <section id="catalogo" class="grid" aria-live="polite"></section>
+
+    <h3 class="section-title" id="destacados">Destacados</h3>
+    <section class="grid" id="destacados-grid"></section>
+
+    <footer id="contacto">
+      <p>¿Dudas? Escríbenos a <strong>contacto@blockfantasy.com</strong> • Síguenos en <span class="muted">@blockfantasy</span></p>
+    </footer>
+  </main>
+
+  <!-- Cart button + Drawer -->
+  <button class="cart-btn" id="open-cart" aria-label="Abrir carrito">🧺 Carrito (<span id="count">0</span>)</button>
+
+  <aside class="drawer" id="drawer" role="dialog" aria-label="Carrito de compras">
+    <h4>Carrito</h4>
+    <div class="cart-list" id="cart-list"></div>
+    <div class="muted">Total: <strong id="cart-total">$0</strong></div>
+
+    <div class="checkout">
+      <div class="field"><label class="small">Nombre</label><input id="cliente-nombre" placeholder="Tu nombre"></div>
+      <div class="field"><label class="small">Correo</label><input id="cliente-email" placeholder="correo@ejemplo.com" type="email"></div>
+      <button class="btn" id="finalizar">Finalizar pedido</button>
+      <button id="vaciar" class="small" style="background:none;border:none;color:var(--muted);text-align:left;">Vaciar carrito</button>
+    </div>
+  </aside>
+
+  <script>
+    // ====== Datos de ejemplo: reemplaza/expande ======
+    const productos = [
+      {id:1, nombre:'Batman', precio:25, img:'assets/batman.jpg', desc:'Minifigura Batman con accesorios'},
+      {id:2, nombre:'Iron Man', precio:30, img:'assets/ironman.jpg', desc:'Figura articulada Iron Man'},
+      {id:3, nombre:'Naruto', precio:20, img:'assets/naruto.jpg', desc:'Minifigura estilo anime - Naruto'},
+      {id:4, nombre:'Custom Hero', precio:35, img:'assets/hero-1.jpg', desc:'Figura custom con casco LED'}
+    ];
+
+    // ====== Renderizado del catálogo ======
+    const grid = document.getElementById('catalogo');
+    const destacadosGrid = document.getElementById('destacados-grid');
+
+    function crearCard(p){
+      const el = document.createElement('article'); el.className='card';
+      el.innerHTML = `
+        <img loading="lazy" src="${p.img}" alt="${p.nombre}">
+        <div class="name">${p.nombre}</div>
+        <div class="small muted">${p.desc}</div>
+        <div class="meta">
+          <div class="price">$${p.precio}</div>
+          <div><button class="add-btn" data-id="${p.id}">Añadir</button></div>
+        </div>
+      `;
+      return el;
+    }
+
+    productos.forEach((p,i)=>{
+      grid.appendChild(crearCard(p));
+      if(i<2) destacadosGrid.appendChild(crearCard(p));
+    });
+
+    // ====== Carrito (persistente en localStorage) ======
+    const CART_KEY = 'bf_cart_v1';
+    let cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+
+    function saveCart(){ localStorage.setItem(CART_KEY, JSON.stringify(cart)); updateCartUI(); }
+
+    function addToCart(id){
+      const item = productos.find(x=>x.id===id);
+      cart.push(item);
+      saveCart();
+      pulseCart();
+    }
+
+    function removeFromCart(index){ cart.splice(index,1); saveCart(); }
+
+    function emptyCart(){ cart = []; saveCart(); }
+
+    // ====== UI del carrito ======
+    const openBtn = document.getElementById('open-cart');
+    const drawer = document.getElementById('drawer');
+    const cartList = document.getElementById('cart-list');
+    const cartTotal = document.getElementById('cart-total');
+    const count = document.getElementById('count');
+
+    function updateCartUI(){
+      cartList.innerHTML='';
+      let total = 0;
+      cart.forEach((it,idx)=>{
+        total += it.precio;
+        const node = document.createElement('div'); node.className='cart-item';
+        node.innerHTML = `
+          <img src="${it.img}" alt="${it.nombre}">
+          <div class="meta"><div>${it.nombre}</div><div class="small muted">$${it.precio}</div></div>
+          <div><button class="remove" data-idx="${idx}">X</button></div>
+        `;
+        cartList.appendChild(node);
+      });
+      cartTotal.textContent = '$' + total;
+      count.textContent = cart.length;
+    }
+
+    // ====== Eventos delegados ======
+    document.addEventListener('click', (e)=>{
+      if(e.target.matches('.add-btn')){
+        const id = parseInt(e.target.dataset.id,10); addToCart(id);
+      }
+      if(e.target.id==='open-cart'){
+        toggleDrawer(true);
+      }
+      if(e.target.matches('.remove')){
+        const idx = parseInt(e.target.dataset.idx,10); removeFromCart(idx);
+      }
+      if(e.target.id==='vaciar'){
+        emptyCart();
+      }
+      if(e.target.id==='finalizar'){
+        e.preventDefault(); finalizarPedido();
+      }
+    });
+
+    // Toggle drawer with animation (GSAP)
+    function toggleDrawer(open){
+      if(open){ drawer.classList.add('open'); gsap.fromTo(drawer, {x:60,opacity:0},{x:0,opacity:1,duration:.45}); }
+      else { gsap.to(drawer, {x:60,opacity:0,duration:.3, onComplete: ()=>drawer.classList.remove('open')}); }
+    }
+
+    // Close drawer clicking outside
+    document.addEventListener('mousedown', (e)=>{
+      if(!drawer.contains(e.target) && !openBtn.contains(e.target)) toggleDrawer(false);
+    });
+
+    function pulseCart(){ gsap.fromTo(openBtn, {scale:1},{scale:1.06,duration:.12,yoyo:true,repeat:1}); }
+
+    // ====== Finalizar pedido (simulado) ======
+    function finalizarPedido(){
+      const nombre = document.getElementById('cliente-nombre').value || 'Cliente';
+      const email = document.getElementById('cliente-email').value || '';
+      if(cart.length===0){ alert('Tu carrito está vacío'); return; }
+      // Mostrar resumen (simple)
+      let texto = `Pedido de ${nombre}\nCorreo: ${email}\n\nItems:\n`;
+      cart.forEach(it=> texto += `- ${it.nombre} - $${it.precio}\n`);
+      texto += `\nTotal: ${cart.reduce((s,i)=>s+i.precio,0)}`;
+      // En un flujo real, aquí llamarías a tu backend / pasarela de pago
+      alert('Pedido enviado (simulado)\n\n' + texto);
+      emptyCart();
+      toggleDrawer(false);
+    }
+
+    // Inicializar UI
+    updateCartUI();
+
+    // Pequeñas animaciones al cargar
+    gsap.from('.card', {opacity:0,y:12,duration:.6,stagger:.06,delay:.2});
+    gsap.from('.logo', {scale:0.8,opacity:0,duration:.5});
+
+    // Mejora UX: carga imágenes por defecto si faltan
+    document.querySelectorAll('img').forEach(img=>{
+      img.addEventListener('error', ()=>{ img.src='https://via.placeholder.com/400x300?text=Block+Fantasy'; });
+    });
+
+    // Accessibility: allow Esc to close drawer
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') toggleDrawer(false); });
+  </script>
+
+</body>
+</html>
